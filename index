@@ -1,0 +1,443 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <algorithm>
+#include <iomanip>
+#include <limits>
+
+using namespace std;
+
+struct Nota {
+    string disciplina;
+    float av1, av2, av3;
+    float media;
+};
+
+struct Presenca {
+    string disciplina;
+    int totalAulas;
+    int aulasAssistidas;
+    float percentagem;
+};
+
+struct Estudante {
+    int id;
+    string nome;
+    string apelido;
+    string bi;
+    string curso;
+    int ano;
+    string turma;
+    string contacto;
+    vector<Nota> notas;
+    vector<Presenca> presencas;
+};
+
+vector<Estudante> estudantes;
+int proximoId = 1;
+
+
+void limparEcra() {
+    cout << "\n";
+}
+
+void pausar() {
+    cout << "\nPressione Enter para continuar...";
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    cin.get();
+}
+
+void linha(char c = '-', int n = 60) {
+    cout << string(n, c) << endl;
+}
+
+void cabecalho(const string& titulo) {
+    limparEcra();
+    linha('=');
+    cout << setw(30 + titulo.size()/2) << titulo << endl;
+    linha('=');
+    cout << endl;
+}
+
+Estudante* buscarEstudante(int id) {
+    for (auto& e : estudantes)
+        if (e.id == id) return &e;
+    return nullptr;
+}
+
+Estudante* buscarPorNome(const string& nome) {
+    for (auto& e : estudantes) {
+        string nomeCompleto = e.nome + " " + e.apelido;
+        if (nomeCompleto.find(nome) != string::npos)
+            return &e;
+    }
+    return nullptr;
+}
+
+string statusAprovado(float media) {
+    if (media >= 10.0) return "APROVADO";
+    else if (media >= 7.0) return "RECURSO";
+    return "REPROVADO"
+}
+
+
+
+void cadastrarEstudante() {
+    cabecalho("CADASTRAR NOVO ESTUDANTE");
+    Estudante e;
+    e.id = proximoId++;
+
+    cin.ignore();
+    cout << "Nome: "; getline(cin, e.nome);
+    cout << "Apelido: "; getline(cin, e.apelido);
+    cout << "BI (Bilhete de Identidade): "; getline(cin, e.bi);
+    cout << "Curso: "; getline(cin, e.curso);
+    cout << "Ano (1-5): "; cin >> e.ano;
+    cin.ignore();
+    cout << "Turma: "; getline(cin, e.turma);
+    cout << "Contacto: "; getline(cin, e.contacto);
+
+    estudantes.push_back(e);
+    cout << "\n[OK] Estudante cadastrado com ID: " << e.id << endl;
+    pausar();
+}
+
+void listarEstudantes() {
+    cabecalho("LISTA DE ESTUDANTES");
+    if (estudantes.empty()) {
+        cout << "Nenhum estudante cadastrado.\n";
+        pausar();
+        return;
+    }
+    cout << left << setw(5) << "ID"
+         << setw(20) << "Nome"
+         << setw(20) << "Apelido"
+         << setw(15) << "Curso"
+         << setw(5)  << "Ano"
+         << setw(8)  << "Turma" << endl;
+    linha();
+    for (auto& e : estudantes) {
+        cout << left << setw(5) << e.id
+             << setw(20) << e.nome
+             << setw(20) << e.apelido
+             << setw(15) << e.curso
+             << setw(5)  << e.ano
+             << setw(8)  << e.turma << endl;
+    }
+    pausar();
+}
+
+void buscarEstudanteMenu() {
+    cabecalho("BUSCAR ESTUDANTE");
+    cout << "1. Por ID\n2. Por Nome\nOpcao: ";
+    int op; cin >> op;
+    cin.ignore();
+
+    if (op == 1) {
+        cout << "ID: "; int id; cin >> id;
+        Estudante* e = buscarEstudante(id);
+        if (!e) { cout << "Estudante nao encontrado.\n"; pausar(); return; }
+        linha();
+        cout << "ID: " << e->id << "\nNome: " << e->nome << " " << e->apelido
+             << "\nBI: " << e->bi << "\nCurso: " << e->curso
+             << "\nAno: " << e->ano << "\nTurma: " << e->turma
+             << "\nContacto: " << e->contacto << endl;
+    } else {
+        cout << "Nome: "; string nome; getline(cin, nome);
+        Estudante* e = buscarPorNome(nome);
+        if (!e) { cout << "Estudante nao encontrado.\n"; pausar(); return; }
+        linha();
+        cout << "ID: " << e->id << "\nNome: " << e->nome << " " << e->apelido
+             << "\nBI: " << e->bi << "\nCurso: " << e->curso
+             << "\nAno: " << e->ano << "\nTurma: " << e->turma
+             << "\nContacto: " << e->contacto << endl;
+    }
+    pausar();
+}
+
+void editarEstudante() {
+    cabecalho("EDITAR ESTUDANTE");
+    cout << "ID do estudante: "; int id; cin >> id;
+    Estudante* e = buscarEstudante(id);
+    if (!e) { cout << "Estudante nao encontrado.\n"; pausar(); return; }
+
+    cin.ignore();
+    cout << "Novo nome (" << e->nome << "): "; string tmp; getline(cin, tmp);
+    if (!tmp.empty()) e->nome = tmp;
+    cout << "Novo apelido (" << e->apelido << "): "; getline(cin, tmp);
+    if (!tmp.empty()) e->apelido = tmp;
+    cout << "Novo contacto (" << e->contacto << "): "; getline(cin, tmp);
+    if (!tmp.empty()) e->contacto = tmp;
+    cout << "Nova turma (" << e->turma << "): "; getline(cin, tmp);
+    if (!tmp.empty()) e->turma = tmp;
+
+    cout << "\n[OK] Dados actualizados.\n";
+    pausar();
+}
+
+void removerEstudante() {
+    cabecalho("REMOVER ESTUDANTE");
+    cout << "ID do estudante: "; int id; cin >> id;
+    for (auto it = estudantes.begin(); it != estudantes.end(); ++it) {
+        if (it->id == id) {
+            cout << "Confirmar remocao de " << it->nome << " " << it->apelido << "? (s/n): ";
+            char c; cin >> c;
+            if (c == 's' || c == 'S') {
+                estudantes.erase(it);
+                cout << "[OK] Estudante removido.\n";
+            }
+            pausar();
+            return;
+        }
+    }
+    cout << "Estudante nao encontrado.\n";
+    pausar();
+}
+
+
+void lancarNotas() {
+    cabecalho("LANCAMENTO DE NOTAS");
+    cout << "ID do estudante: "; int id; cin >> id;
+    Estudante* e = buscarEstudante(id);
+    if (!e) { cout << "Estudante nao encontrado.\n"; pausar(); return; }
+
+    Nota n;
+    cin.ignore();
+    cout << "Disciplina: "; getline(cin, n.disciplina);
+    cout << "AV1 (0-20): "; cin >> n.av1;
+    cout << "AV2 (0-20): "; cin >> n.av2;
+    cout << "AV3 (0-20): "; cin >> n.av3;
+    n.media = (n.av1 + n.av2 + n.av3) / 3.0f;
+
+    // verificar se disciplina ja existe
+    for (auto& nota : e->notas) {
+        if (nota.disciplina == n.disciplina) {
+            nota = n;
+            cout << "\n[OK] Notas actualizadas. Media: " << fixed << setprecision(1) << n.media
+                 << " - " << statusAprovado(n.media) << endl;
+            pausar();
+            return;
+        }
+    }
+    e->notas.push_back(n);
+    cout << "\n[OK] Notas lancadas. Media: " << fixed << setprecision(1) << n.media
+         << " - " << statusAprovado(n.media) << endl;
+    pausar();
+}
+
+void verNotas() {
+    cabecalho("CONSULTAR NOTAS");
+    cout << "ID do estudante: "; int id; cin >> id;
+    Estudante* e = buscarEstudante(id);
+    if (!e) { cout << "Estudante nao encontrado.\n"; pausar(); return; }
+
+    cout << "\nEstudante: " << e->nome << " " << e->apelido << endl;
+    linha();
+    if (e->notas.empty()) { cout << "Sem notas registadas.\n"; pausar(); return; }
+
+    cout << left << setw(25) << "Disciplina"
+         << setw(8) << "AV1" << setw(8) << "AV2" << setw(8) << "AV3"
+         << setw(10) << "Media" << "Status" << endl;
+    linha();
+    float mediageral = 0;
+    for (auto& n : e->notas) {
+        cout << left << setw(25) << n.disciplina
+             << setw(8) << fixed << setprecision(1) << n.av1
+             << setw(8) << n.av2
+             << setw(8) << n.av3
+             << setw(10) << n.media
+             << statusAprovado(n.media) << endl;
+        mediageral += n.media;
+    }
+    linha();
+    cout << "Media Geral: " << fixed << setprecision(1) << mediageral / e->notas.size() << endl;
+    pausar();
+}
+
+
+void registarPresenca() {
+    cabecalho("REGISTAR PRESENCAS");
+    cout << "ID do estudante: "; int id; cin >> id;
+    Estudante* e = buscarEstudante(id);
+    if (!e) { cout << "Estudante nao encontrado.\n"; pausar(); return; }
+
+    Presenca p;
+    cin.ignore();
+    cout << "Disciplina: "; getline(cin, p.disciplina);
+    cout << "Total de aulas: "; cin >> p.totalAulas;
+    cout << "Aulas assistidas: "; cin >> p.aulasAssistidas;
+    p.percentagem = (float)p.aulasAssistidas / p.totalAulas * 100.0f;
+
+    for (auto& pr : e->presencas) {
+        if (pr.disciplina == p.disciplina) {
+            pr = p;
+            cout << "\n[OK] Presencas actualizadas. Frequencia: " << fixed << setprecision(1) << p.percentagem << "%\n";
+            pausar();
+            return;
+        }
+    }
+    e->presencas.push_back(p);
+    cout << "\n[OK] Presencas registadas. Frequencia: " << fixed << setprecision(1) << p.percentagem << "%";
+    if (p.percentagem < 75.0f) cout << " [ATENCAO: Abaixo de 75%!]";
+    cout << endl;
+    pausar();
+}
+
+void verPresencas() {
+    cabecalho("CONSULTAR PRESENCAS");
+    cout << "ID do estudante: "; int id; cin >> id;
+    Estudante* e = buscarEstudante(id);
+    if (!e) { cout << "Estudante nao encontrado.\n"; pausar(); return; }
+
+    cout << "\nEstudante: " << e->nome << " " << e->apelido << endl;
+    linha();
+    if (e->presencas.empty()) { cout << "Sem presencas registadas.\n"; pausar(); return; }
+
+    cout << left << setw(25) << "Disciplina"
+         << setw(10) << "Total" << setw(12) << "Assistidas"
+         << setw(12) << "Frequencia" << "Status" << endl;
+    linha();
+    for (auto& p : e->presencas) {
+        cout << left << setw(25) << p.disciplina
+             << setw(10) << p.totalAulas
+             << setw(12) << p.aulasAssistidas
+             << setw(12) << (to_string((int)p.percentagem) + "%")
+             << (p.percentagem >= 75.0f ? "OK" : "RISCO") << endl;
+    }
+    pausar(
+
+void relatorioGeral() {
+    cabecalho("RELATORIO GERAL");
+    if (estudantes.empty()) { cout << "Sem estudantes.\n"; pausar(); return; }
+
+    int aprovados = 0, reprovados = 0, recurso = 0;
+    cout << left << setw(5) << "ID" << setw(25) << "Nome" << setw(15) << "Curso"
+         << setw(8) << "Notas" << "Faltas" << endl;
+    linha();
+    for (auto& e : estudantes) {
+        int naprova = 0;
+        for (auto& n : e.notas) if (n.media >= 10.0f) naprova++;
+        int faltasRisco = 0;
+        for (auto& p : e.presencas) if (p.percentagem < 75.0f) faltasRisco++;
+
+        cout << left << setw(5) << e.id
+             << setw(25) << (e.nome + " " + e.apelido)
+             << setw(15) << e.curso
+             << setw(8) << (to_string(naprova) + "/" + to_string(e.notas.size()))
+             << (faltasRisco > 0 ? to_string(faltasRisco) + " disciplina(s) em risco" : "OK") << endl;
+    }
+    linha();
+    cout << "Total de estudantes: " << estudantes.size() << endl;
+    pausar();
+}
+
+void relatorioTurma() {
+    cabecalho("RELATORIO POR TURMA");
+    cout << "Turma: "; string turma; cin.ignore(); getline(cin, turma);
+    linha();
+    bool found = false;
+    for (auto& e : estudantes) {
+        if (e.turma == turma) {
+            found = true;
+            float mediageral = 0;
+            for (auto& n : e.notas) mediageral += n.media;
+            if (!e.notas.empty()) mediageral /= e.notas.size();
+            cout << e.id << " - " << e.nome << " " << e.apelido;
+            if (!e.notas.empty())
+                cout << " | Media: " << fixed << setprecision(1) << mediageral;
+            cout << endl;
+        }
+    }
+    if (!found) cout << "Nenhum estudante nesta turma.\n";
+    pausar();
+}
+
+void menuEstudantes() {
+    int op;
+    do {
+        cabecalho("GESTAO DE ESTUDANTES");
+        cout << "1. Cadastrar Estudante\n"
+             << "2. Listar Estudantes\n"
+             << "3. Buscar Estudante\n"
+             << "4. Editar Estudante\n"
+             << "5. Remover Estudante\n"
+             << "0. Voltar\n\nOpcao: ";
+        cin >> op;
+        switch(op) {
+            case 1: cadastrarEstudante(); break;
+            case 2: listarEstudantes(); break;
+            case 3: buscarEstudanteMenu(); break;
+            case 4: editarEstudante(); break;
+            case 5: removerEstudante(); break;
+        }
+    } while (op != 0);
+}
+
+void menuNotas() {
+    int op;
+    do {
+        cabecalho("GESTAO DE NOTAS");
+        cout << "1. Lancar Notas\n"
+             << "2. Consultar Notas\n"
+             << "0. Voltar\n\nOpcao: ";
+        cin >> op;
+        switch(op) {
+            case 1: lancarNotas(); break;
+            case 2: verNotas(); break;
+        }
+    } while (op != 0);
+}
+
+void menuPresencas() {
+    int op;
+    do {
+        cabecalho("GESTAO DE PRESENCAS");
+        cout << "1. Registar Presencas\n"
+             << "2. Consultar Presencas\n"
+             << "0. Voltar\n\nOpcao: ";
+        cin >> op;
+        switch(op) {
+            case 1: registarPresenca(); break;
+            case 2: verPresencas(); break;
+        }
+    } while (op != 0);
+}
+
+void menuRelatorios() {
+    int op;
+    do {
+        cabecalho("RELATORIOS");
+        cout << "1. Relatorio Geral\n"
+             << "2. Relatorio por Turma\n"
+             << "0. Voltar\n\nOpcao: ";
+        cin >> op;
+        switch(op) {
+            case 1: relatorioGeral(); break;
+            case 2: relatorioTurma(); break;
+        }
+    } while (op != 0);
+}
+
+int main() {
+    int op;
+    do {
+        cabecalho("SISTEMA DE GESTAO DE ESTUDANTES");
+        cout << "Universidade Metodista Unida de Mocambique\n";
+        cout << "Faculdade de Engenharia e Ciencias Aplicadas\n\n";
+        linha();
+        cout << "1. Gestao de Estudantes\n"
+             << "2. Gestao de Notas\n"
+             << "3. Gestao de Presencas\n"
+             << "4. Relatorios\n"
+             << "0. Sair\n\nOpcao: ";
+        cin >> op;
+        switch(op) {
+            case 1: menuEstudantes(); break;
+            case 2: menuNotas(); break;
+            case 3: menuPresencas(); break;
+            case 4: menuRelatorios(); break;
+            case 0: cout << "\nSaindo do sistema...\n"; break;
+        }
+    } while (op != 0);
+    return 0;
+}
